@@ -1,0 +1,12 @@
+{
+  "name": "streamwatch-proxy",
+  "version": "1.0.0",
+  "description": "MongoDB proxy for StreamWatch Chrome Extension",
+  "private": true,
+  "dependencies": {
+    "mongodb": "^6.5.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
