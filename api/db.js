@@ -8,13 +8,30 @@ import { MongoClient } from "mongodb";
 
 // MongoDB client (reused across warm invocations)
 let client = null;
+let clientPromise = null;
 
 async function getDb() {
-  if (!client) {
-    client = new MongoClient(process.env.MONGODB_URI);
-    await client.connect();
+  if (client) return client.db("streamwatch");
+
+  // Ensure concurrent requests don't each start their own connect() calls.
+  if (!clientPromise) {
+    clientPromise = (async () => {
+      const uri = process.env.MONGODB_URI;
+      if (!uri) throw new Error("Missing MONGODB_URI environment variable");
+
+      // Fail fast so Vercel doesn't hit an invocation timeout while we wait on networking.
+      client = new MongoClient(uri, {
+        serverSelectionTimeoutMS: 5000,
+        connectTimeoutMS: 5000,
+        socketTimeoutMS: 15000,
+      });
+      await client.connect();
+      return client;
+    })();
   }
-  return client.db("streamwatch");
+
+  const connectedClient = await clientPromise;
+  return connectedClient.db("streamwatch");
 }
 
 export default async function handler(req, res) {
